@@ -10,3 +10,7 @@ index.backup.js
 
 .vercel
 .env*
+
+build/
+dist/
+*.spec
