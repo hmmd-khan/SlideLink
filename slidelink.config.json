@@ -1,0 +1,4 @@
+{
+  "server": "https://slidelink-gamma.vercel.app",
+  "pollInterval": 0.3
+}

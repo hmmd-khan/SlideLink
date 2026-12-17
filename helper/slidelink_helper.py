@@ -2,7 +2,9 @@
 """SlideLink laptop helper: polls the SlideLink server and sends arrow keys.
 
 Optional: pass the six-digit code as an argument (python slidelink_helper.py 123456).
-Environment variables:
+
+Settings are read from slidelink.config.json in the project folder ("server" and
+"pollInterval"). Environment variables override the file:
   SLIDELINK_SERVER         backend base URL (default http://127.0.0.1:3000)
   SLIDELINK_POLL_INTERVAL  seconds between polls (default 0.3)
 """
@@ -16,15 +18,41 @@ import urllib.request
 try:
     import pyautogui
 except ImportError:
-    print("Missing dependency. Run: python -m pip install -r requirements.txt")
+    print("Missing dependency. Run: python -m pip install -r helper/requirements.txt")
+    print("(On Windows, double-click start.bat in the project folder instead.)")
     raise SystemExit(1)
 
+
+
+def load_config():
+    """Read slidelink.config.json from the project folder (one level above helper/)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "slidelink.config.json")
+    try:
+        with open(path, encoding="utf-8-sig") as handle:  # utf-8-sig: Windows Notepad adds a BOM
+            data = json.load(handle)
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError) as exc:
+        print(f"Warning: could not read slidelink.config.json ({exc}). Using defaults.")
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def number(value, default):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+CONFIG = load_config()
 pyautogui.FAILSAFE = True
 pyautogui.PAUSE = 0.03
-SERVER = os.environ.get("SLIDELINK_SERVER", "http://127.0.0.1:3000").rstrip("/")
+# Priority: environment variable, then config file, then built-in default.
+SERVER = str(os.environ.get("SLIDELINK_SERVER") or CONFIG.get("server") or "http://127.0.0.1:3000").strip().rstrip("/")
 VALID_COMMANDS = {"NEXT": "right", "PREVIOUS": "left"}
 # Each poll to a cloud server costs a few database commands, so don't poll faster than needed.
-POLL_INTERVAL = max(0.1, float(os.environ.get("SLIDELINK_POLL_INTERVAL", "0.3")))
+POLL_INTERVAL = max(0.1, number(os.environ.get("SLIDELINK_POLL_INTERVAL") or CONFIG.get("pollInterval"), 0.3))
 
 
 def request_json(path, method="GET", payload=None, timeout=5):
@@ -39,7 +67,7 @@ def request_json(path, method="GET", payload=None, timeout=5):
 
 def main():
     if not SERVER.startswith(("http://", "https://")):
-        print("SLIDELINK_SERVER must start with http:// or https://")
+        print("The server address must start with http:// or https:// (check slidelink.config.json).")
         return 2
     if len(sys.argv) > 1:
         code = sys.argv[1].strip()

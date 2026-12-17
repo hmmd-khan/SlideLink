@@ -30,45 +30,38 @@ The helper is required. A website cannot press keys on your computer, so a small
 ## Requirements
 
 - A laptop running the slideshow: Windows 11 (tested). macOS and Linux should work but are untested
-- Python 3 for the helper (developed and tested on 3.14)
+- Python 3 for the helper (developed and tested on 3.14). `start.bat` checks for it
 - A phone with a web browser
 - Node.js 18 or newer, only for local mode, tests or deploying
 
-## Quick start (online)
+## Quick start (online, Windows)
 
-Use the live site above, or your own deployment. Replace the address below with yours if you deployed your own copy.
+Use the live site above, or your own deployment.
 
-**1. Install the helper (one time).** In a terminal, in the project folder:
+1. Download this repository (**Code**, then **Download ZIP** on GitHub) and **unzip the whole folder**.
+2. Open the SlideLink website on the laptop and click **Create pairing code**.
+3. Double-click **`start.bat`** in the unzipped folder. It finds Python, installs the one required package the first time, and starts the helper. If Python 3 is missing, it tells you where to get it.
+4. Type the pairing code into the helper window. It prints `Connected to SlideLink.`
+5. On your phone open `https://slidelink-gamma.vercel.app/remote.html`, enter the same code and press **Connect**. The status at the top shows when the laptop helper is online.
+6. Start your slideshow and click once on the slideshow window so it has focus. Tap **Next slide** and **Previous** on the phone. Close the helper window when you are done.
 
-```powershell
-pip install -r helper/requirements.txt
+The server address comes from `slidelink.config.json` in the project folder. If you deployed your own copy, change `server` there to your address. Do not remove the quotes.
+
+```json
+{
+  "server": "https://slidelink-gamma.vercel.app",
+  "pollInterval": 0.3
+}
 ```
 
-**2. Create a pairing code.** Open the site on the laptop and click **Create pairing code**.
-
-**3. Start the helper** and enter the code when asked.
-
-Windows (PowerShell):
-
-```powershell
-$env:SLIDELINK_SERVER = "https://slidelink-gamma.vercel.app"
-python .\helper\slidelink_helper.py
-```
-
-macOS or Linux:
+### Without start.bat (macOS, Linux, or if you prefer the terminal)
 
 ```bash
-export SLIDELINK_SERVER="https://slidelink-gamma.vercel.app"
+pip install -r helper/requirements.txt
 python3 helper/slidelink_helper.py
 ```
 
-The helper should print `Connected to SlideLink.` You can also pass the code directly: `python helper/slidelink_helper.py 123456`.
-
-**4. Open the remote on your phone.** Go to `https://slidelink-gamma.vercel.app/remote.html`, enter the same code and press **Connect**. The status at the top shows when the laptop helper is online.
-
-**5. Present.** Start your slideshow and click once on the slideshow window so it has focus. Tap **Next slide** and **Previous** on the phone. Press `Ctrl+C` in the helper window when you are done.
-
-`SLIDELINK_SERVER` only lasts for the terminal window you set it in. Set it again in each new window.
+On Windows PowerShell use `python .\helper\slidelink_helper.py`. You can pass the code directly: `python helper/slidelink_helper.py 123456`. To use a different server for one session without editing the config file, set `SLIDELINK_SERVER` first (PowerShell: `$env:SLIDELINK_SERVER = "https://your-site.vercel.app"`; bash: `export SLIDELINK_SERVER=...`). An environment variable always wins over the config file.
 
 ## Run it locally (same Wi-Fi, no cloud)
 
@@ -77,11 +70,7 @@ npm install
 npm start
 ```
 
-Open `http://localhost:3000` on the laptop and create a code. The page lists the laptop's Wi-Fi address, such as `http://192.168.1.20:3000/remote.html`, for your phone. Then start the helper with no settings. It talks to `http://127.0.0.1:3000` by default:
-
-```powershell
-python .\helper\slidelink_helper.py
-```
+Open `http://localhost:3000` on the laptop and create a code. The page lists the laptop's Wi-Fi address, such as `http://192.168.1.20:3000/remote.html`, for your phone. Then edit `slidelink.config.json` and set `server` to `http://127.0.0.1:3000` (or delete the `server` line, since that is the default), and run `start.bat` as above.
 
 If the phone cannot reach the laptop, check that both are on the same network and that your firewall allows Node.js on private networks.
 
@@ -111,6 +100,8 @@ api/index.mjs            Vercel Function entry point (all /api/* requests)
 lib/slidelink-core.mjs   API logic: sessions, queue, status, rate limits
 public/                  Website: host page (index.html) and phone remote (remote.html)
 helper/                  Python helper that presses the arrow keys on the laptop
+start.bat                Windows one-click launcher: checks Python, installs requirements, runs the helper
+slidelink.config.json    Server address and poll interval used by the helper
 server.js                Local-network server (mode 2, not used on Vercel)
 scripts/smoke.mjs        Live end-to-end check against any running backend
 scripts/dev-api.mjs      Runs the online API locally with in-memory storage
@@ -139,15 +130,17 @@ Behaviour: sessions last 180 minutes. The helper counts as online for 15 seconds
 
 | Variable | Where | Meaning |
 |---|---|---|
-| `SLIDELINK_SERVER` | Helper | Backend base URL. Default `http://127.0.0.1:3000` |
-| `SLIDELINK_POLL_INTERVAL` | Helper | Seconds between polls. Default `0.3`, minimum `0.1` |
+| `server` in `slidelink.config.json` | Helper | Backend base URL. Used by `start.bat` |
+| `pollInterval` in `slidelink.config.json` | Helper | Seconds between polls. Default `0.3`, minimum `0.1` |
+| `SLIDELINK_SERVER` | Helper | Overrides `server` from the config file. Without either, the default is `http://127.0.0.1:3000` |
+| `SLIDELINK_POLL_INTERVAL` | Helper | Overrides `pollInterval` |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Vercel | Upstash Redis connection (also accepted: `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`) |
 | `PORT` | `server.js` | Local server port. Default `3000` |
 
 ## Testing
 
 ```powershell
-npm test                  # 25 automated tests
+npm test                  # 28 automated tests
 npm run dev:cloud         # online API on http://127.0.0.1:3100, in-memory storage
 npm run smoke -- <url>    # end-to-end check of a running backend
 ```
@@ -162,12 +155,14 @@ Automated tests cannot test your phone or your slideshow software. Before an imp
 |---|---|
 | `/api/...` shows a Vercel login page or 404 | Turn off Vercel Authentication (deploy step 4). Make sure `api/` contains only `index.mjs`. Vercel rejects `index.js` and `index.mjs` side by side. |
 | `{"error":"Storage is not configured"}` | The Upstash variables are missing. Connect the database to the project and redeploy. |
-| Helper prints `Server: http://127.0.0.1:3000` but you wanted the online site | `SLIDELINK_SERVER` was not set in that terminal window. |
+| Helper prints `Server: http://127.0.0.1:3000` but you wanted the online site | `slidelink.config.json` is missing or has no `server`, or an old `SLIDELINK_SERVER` is set in that terminal. |
+| `start.bat` says it cannot find `helper\slidelink_helper.py` | You ran it from inside the ZIP. Unzip the whole folder first. |
+| `start.bat` says Python is not installed | Install Python 3 from python.org and tick **Add python.exe to PATH**, then run `start.bat` again. |
+| Windows SmartScreen warns about `start.bat` | The file is a plain text script. Open it in Notepad to check it, then choose **More info**, **Run anyway**. |
 | "That code was not found or has expired" | Create a new pairing code. Codes expire after 3 hours. |
 | Phone says the helper is offline | The helper is not running, or it was started with a different code or server. |
 | Helper runs but slides do not move | Click the slideshow window once so it has keyboard focus. |
 | macOS: nothing happens | Allow your terminal under System Settings, Privacy & Security, Accessibility. |
-| `python` is not recognised on Windows | Use `py` instead of `python`. |
 
 ## Limits and security
 
