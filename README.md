@@ -36,9 +36,9 @@ The helper is required. A website cannot press keys on your computer, so a small
 
 ## Quick start (online, Windows)
 
-Use the live site above, or your own deployment.
+Use the live site above, or your own deployment. You need Windows 10 or 11 and Python 3 (`start.bat` tells you if it is missing).
 
-1. Download this repository (**Code**, then **Download ZIP** on GitHub) and **unzip the whole folder**.
+1. Download **`SlideLink-Helper-v1.0.0.zip`** from the [latest release](https://github.com/hmmd-khan/SlideLink/releases/latest) and extract the whole folder (right-click, **Extract All**). It contains only what you need: `start.bat`, the helper and a plain-text guide. Developers can clone this repository instead.
 2. Open the SlideLink website on the laptop and click **Create pairing code**.
 3. Double-click **`start.bat`** in the unzipped folder. It finds Python, installs the one required package the first time, and starts the helper. If Python 3 is missing, it tells you where to get it.
 4. Type the pairing code into the helper window. It prints `Connected to SlideLink.`
